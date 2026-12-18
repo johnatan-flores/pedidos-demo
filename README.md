@@ -6,7 +6,7 @@ Sistema de pedidos para pizzaria e restaurante: o cliente monta o pedido no card
 
 > **Projeto de demonstração da [JF Studio](https://johnatanflores.com.br/jf-studio/).** O restaurante, os pedidos e os clientes são fictícios e voltam ao padrão todo dia. Nada é cobrado.
 
-**Demo:** _link do Render aqui_ · **Painel:** `/painel` · login `demo@jfstudio.com.br` / `demo1234`
+**Demo:** https://pedidos-alecrim-brasa.onrender.com · **Painel:** https://pedidos-alecrim-brasa.onrender.com/painel · login `demo@jfstudio.com.br` / `demo1234`
 
 ## O que ele faz
 

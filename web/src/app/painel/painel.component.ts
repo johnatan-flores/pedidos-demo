@@ -70,7 +70,7 @@ export class PainelComponent {
         this.pedidos.set(r.pedidos);
         this.agora.set(r.agora);
       },
-      error: e => this.erro.set(mensagemDeErro(e)),
+      error: e => this.mostrarErro(mensagemDeErro(e)),
     });
     if (primeira || this.aba() === 'resumo') this.api.resumo().subscribe({ next: r => this.resumo.set(r) });
   }
@@ -99,8 +99,19 @@ export class PainelComponent {
         this.carregar(false);
         this.api.resumo().subscribe(r => this.resumo.set(r));
       },
-      error: e => { this.ocupado.set(null); this.erro.set(mensagemDeErro(e)); this.carregar(false); },
+      error: e => {
+        this.ocupado.set(null);
+        // 409: o pedido mudou enquanto a tela estava aberta (outra aba ou o modo demonstração). Só atualiza.
+        if (e?.status === 409) this.avisar(`O pedido #${p.numero} já tinha mudado. Atualizei a lista.`);
+        else this.mostrarErro(mensagemDeErro(e));
+        this.carregar(false);
+      },
     });
+  }
+
+  private mostrarErro(t: string) {
+    this.erro.set(t);
+    setTimeout(() => { if (this.erro() === t) this.erro.set(null); }, 6000);
   }
 
   rotuloStatus(s: Status) {
@@ -116,14 +127,14 @@ export class PainelComponent {
   simular() {
     this.api.simular().subscribe({
       next: r => { this.avisar(`Pedido #${r.numero} simulado. Ele aparece em Novos.`); this.carregar(false); },
-      error: e => this.erro.set(mensagemDeErro(e)),
+      error: e => this.mostrarErro(mensagemDeErro(e)),
     });
   }
 
   reiniciar() {
     this.api.reiniciarDemo().subscribe({
       next: () => { this.vistos.clear(); this.avisar('Demonstração reiniciada com dados novos.'); this.carregar(true); if (this.aba() === 'cardapio') this.carregarProdutos(); },
-      error: e => this.erro.set(mensagemDeErro(e)),
+      error: e => this.mostrarErro(mensagemDeErro(e)),
     });
   }
 
@@ -135,17 +146,18 @@ export class PainelComponent {
   // ---------- abas ----------
   trocarAba(a: 'pedidos' | 'cardapio' | 'resumo') {
     this.aba.set(a);
+    this.erro.set(null);
     if (a === 'cardapio') this.carregarProdutos();
     if (a === 'resumo') this.api.resumo().subscribe(r => this.resumo.set(r));
     if (a === 'pedidos') this.carregar(false);
   }
 
   // ---------- cardápio ----------
-  carregarProdutos() { this.api.produtosAdmin().subscribe({ next: c => this.produtos.set(c), error: e => this.erro.set(mensagemDeErro(e)) }); }
+  carregarProdutos() { this.api.produtosAdmin().subscribe({ next: c => this.produtos.set(c), error: e => this.mostrarErro(mensagemDeErro(e)) }); }
   salvarProduto(p: { id: number; nome: string; disponivel: boolean; variacoes: { id: number; preco: number }[] }, disponivel = p.disponivel) {
     this.api.salvarProduto(p.id, disponivel, p.variacoes.map(v => ({ id: v.id, preco: +v.preco }))).subscribe({
       next: () => { this.avisar(disponivel ? `${p.nome}: salvo.` : `${p.nome} marcado como esgotado.`); this.carregarProdutos(); },
-      error: e => this.erro.set(mensagemDeErro(e)),
+      error: e => this.mostrarErro(mensagemDeErro(e)),
     });
   }
 
