@@ -8,6 +8,42 @@ Sistema de pedidos para pizzaria e restaurante: o cliente monta o pedido no card
 
 **Demo:** https://pedidos-alecrim-brasa.onrender.com · **Painel:** https://pedidos-alecrim-brasa.onrender.com/painel · login `demo@jfstudio.com.br` / `demo1234`
 
+## Veja funcionando
+
+<table>
+<tr>
+<td width="34%" valign="top"><b>O cliente pede pelo celular</b><br><img src="docs/pedido-celular.gif" alt="Cliente escolhe uma Margherita grande e um refrigerante, informa o endereço e acompanha o pedido" width="100%"></td>
+<td valign="top"><b>A cozinha recebe e avança o pedido</b><br><img src="docs/painel-cozinha.gif" alt="Painel da cozinha: um pedido novo chega, vai para o forno, sai para entrega e é concluído; depois um item é marcado como esgotado" width="100%"></td>
+</tr>
+</table>
+
+Prefere em vídeo? [pedido no celular (MP4)](docs/pedido-celular.mp4) · [painel da cozinha (MP4)](docs/painel-cozinha.mp4)
+
+## Telas
+
+**Cardápio online**
+
+<img src="docs/01-cardapio.webp" alt="Cardápio online no computador, com destaques e o carrinho ao lado" width="100%">
+
+<table>
+<tr>
+<td align="center"><img src="docs/02-item-celular.webp" alt="Escolha de tamanho e observação do item" width="240"><br>Tamanho e observação</td>
+<td align="center"><img src="docs/03-checkout-celular.webp" alt="Finalização com entrega, bairro, pagamento e dados" width="240"><br>Finalizar pedido</td>
+<td align="center"><img src="docs/04-acompanhamento-celular.webp" alt="Acompanhamento do pedido em tempo real" width="240"><br>Acompanhamento ao vivo</td>
+</tr>
+</table>
+
+**Painel da cozinha**
+
+<img src="docs/05-painel-pedidos.webp" alt="Quadro de pedidos com colunas Novos, No forno, Prontos e em rota, Concluídos" width="100%">
+
+<table>
+<tr>
+<td><img src="docs/06-painel-cardapio.webp" alt="Cardápio no painel: preços e itens esgotados" width="100%"><br>Preços e itens esgotados</td>
+<td><img src="docs/07-painel-resumo.webp" alt="Resumo com faturamento de 7 dias e mais vendidos" width="100%"><br>Resumo do dia e da semana</td>
+</tr>
+</table>
+
 ## O que ele faz
 
 **Para o cliente**
