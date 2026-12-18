@@ -1,0 +1,208 @@
+<header class="topo">
+  <div class="wrap topo-in">
+    <a class="marca" routerLink="/" aria-label="Alecrim e Brasa, início">Alecrim <em>&amp;</em> Brasa</a>
+    <div class="topo-info">
+      <span class="aberto"><i></i> Aberto agora</span>
+      <span>{{ loja()?.horario ?? 'Ter a dom · 18h às 23h30' }}</span>
+    </div>
+  </div>
+</header>
+
+@if (etapa() === 'menu') {
+  <main class="wrap pagina">
+    <div class="conteudo">
+      <section class="hero">
+        <p class="sobre">Pizzaria de bairro · {{ loja()?.bairro ?? 'Vila Madalena' }}</p>
+        <h1>Massa de fermentação natural, assada na brasa.</h1>
+        <p class="lead">Peça pelo site, pague na entrega ou no Pix e acompanhe o pedido em tempo real.</p>
+      </section>
+
+      @if (erro()) { <p class="erro" role="alert">{{ erro() }}</p> }
+
+      <nav class="cats" aria-label="Categorias do cardápio">
+        @for (c of categorias(); track c.id) { <button (click)="irPara(c.id)">{{ c.nome }}</button> }
+      </nav>
+
+      @if (carregando()) { <p class="vazio">Carregando o cardápio…</p> }
+
+      @if (destaques().length) {
+        <section class="destaques" aria-label="Mais pedidos">
+          <h2>Mais pedidos</h2>
+          <div class="dest-grade">
+            @for (p of destaques(); track p.id) {
+              <button class="dest" (click)="abrir(p)">
+                <span class="dest-selo">Favorito da casa</span>
+                <strong>{{ p.nome }}</strong>
+                <small>{{ p.descricao }}</small>
+                <span class="dest-preco">a partir de {{ reais(aPartirDe(p)) }}</span>
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      @for (c of categorias(); track c.id) {
+        <section class="cat" [id]="'cat-' + c.id">
+          <h2>{{ c.nome }}</h2>
+          <div class="lista">
+            @for (p of c.produtos; track p.id) {
+              <button class="item" [class.esgotado]="!p.disponivel" [disabled]="!p.disponivel" (click)="abrir(p)">
+                <span class="item-txt">
+                  <strong>{{ p.nome }}</strong>
+                  <small>{{ p.descricao }}</small>
+                  <span class="item-preco">
+                    @if (!p.disponivel) { Esgotado hoje }
+                    @else if (p.variacoes.length > 1) { a partir de {{ reais(aPartirDe(p)) }} }
+                    @else { {{ reais(p.variacoes[0].preco) }} }
+                  </span>
+                </span>
+                @if (p.disponivel) { <span class="mais" aria-hidden="true">+</span> }
+              </button>
+            }
+          </div>
+        </section>
+      }
+      <footer class="rodape">
+        <p>Alecrim &amp; Brasa é uma pizzaria fictícia. Projeto de portfólio da <a href="https://johnatanflores.com.br/jf-studio/" target="_blank" rel="noopener">JF Studio</a>: sites com cardápio e pedidos para restaurantes.</p>
+        <a routerLink="/painel/login">Painel da cozinha →</a>
+      </footer>
+    </div>
+
+    <aside class="sacola" aria-label="Seu pedido">
+      <h2>Seu pedido</h2>
+      @if (!carrinho.quantidade()) { <p class="vazio">Escolha uma pizza para começar.</p> }
+      @for (i of carrinho.itens(); track i.chave) {
+        <div class="linha">
+          <div class="linha-txt"><strong>{{ i.produto }}</strong><small>{{ i.variacao }}{{ i.observacao ? ' · ' + i.observacao : '' }}</small></div>
+          <div class="qtd">
+            <button (click)="carrinho.mudar(i.chave, -1)" [attr.aria-label]="'Tirar um ' + i.produto">−</button>
+            <span>{{ i.quantidade }}</span>
+            <button (click)="carrinho.mudar(i.chave, 1)" [attr.aria-label]="'Mais um ' + i.produto">+</button>
+          </div>
+          <span class="linha-preco">{{ reais(i.preco * i.quantidade) }}</span>
+        </div>
+      }
+      @if (carrinho.quantidade()) {
+        <div class="sub"><span>Subtotal</span><strong>{{ reais(carrinho.subtotal()) }}</strong></div>
+        <button class="btn btn-p cheio" (click)="irCheckout()">Continuar</button>
+      }
+    </aside>
+  </main>
+
+  @if (carrinho.quantidade()) {
+    <div class="barra-sacola">
+      <button class="btn btn-p cheio" (click)="irCheckout()">
+        <span>Ver pedido · {{ carrinho.quantidade() }} {{ carrinho.quantidade() === 1 ? 'item' : 'itens' }}</span>
+        <strong>{{ reais(carrinho.subtotal()) }}</strong>
+      </button>
+    </div>
+  }
+} @else {
+  <main class="wrap checkout">
+    <button class="btn btn-sm voltar" (click)="voltarMenu()">← Voltar ao cardápio</button>
+    <h1>Finalizar pedido</h1>
+    @if (erro()) { <p class="erro" role="alert">{{ erro() }}</p> }
+
+    <div class="ck-grade">
+      <form class="ck-form" (ngSubmit)="pedir()">
+        <fieldset>
+          <legend>Como você quer receber?</legend>
+          <div class="segmento">
+            <button type="button" [class.on]="tipo() === 'Entrega'" (click)="tipo.set('Entrega')">Entrega</button>
+            <button type="button" [class.on]="tipo() === 'Retirada'" (click)="tipo.set('Retirada')">Retirar no balcão</button>
+          </div>
+          @if (tipo() === 'Entrega') {
+            <div class="campo">
+              <label for="bairro">Bairro</label>
+              <select id="bairro" name="bairro" [ngModel]="bairroId()" (ngModelChange)="bairroId.set($event)">
+                <option [ngValue]="null" disabled>Escolha o bairro</option>
+                @for (b of bairros(); track b.id) { <option [ngValue]="b.id">{{ b.nome }} · entrega {{ reais(b.taxa) }}</option> }
+              </select>
+            </div>
+            <div class="campo">
+              <label for="end">Endereço</label>
+              <input id="end" name="end" [(ngModel)]="endereco" autocomplete="street-address" maxlength="160" placeholder="Rua, número e complemento">
+            </div>
+          } @else {
+            <p class="nota">Retire na Rua dos Ipês, 214, Vila Madalena (endereço fictício).</p>
+          }
+          <p class="nota">Tempo estimado: <strong>{{ previsao() }}</strong></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Pagamento</legend>
+          <div class="segmento tres">
+            <button type="button" [class.on]="pagamento() === 'Pix'" (click)="pagamento.set('Pix')">Pix</button>
+            <button type="button" [class.on]="pagamento() === 'Cartao'" (click)="pagamento.set('Cartao')">Cartão na entrega</button>
+            <button type="button" [class.on]="pagamento() === 'Dinheiro'" (click)="pagamento.set('Dinheiro')">Dinheiro</button>
+          </div>
+          @if (pagamento() === 'Dinheiro') {
+            <div class="campo">
+              <label for="troco">Troco para quanto? (opcional)</label>
+              <input id="troco" name="troco" type="number" min="0" step="5" [(ngModel)]="troco" inputmode="decimal" placeholder="Ex.: 200">
+            </div>
+          }
+          @if (pagamento() === 'Pix') { <p class="nota">A chave Pix chega no seu WhatsApp quando o pedido for aceito.</p> }
+        </fieldset>
+
+        <fieldset>
+          <legend>Seus dados</legend>
+          <div class="campo"><label for="nome">Nome</label><input id="nome" name="nome" [(ngModel)]="nome" autocomplete="given-name" maxlength="60"></div>
+          <div class="campo"><label for="whats">WhatsApp</label><input id="whats" name="whats" [(ngModel)]="whatsapp" (input)="formatarWhats()" inputmode="tel" autocomplete="tel-national" placeholder="(11) 90000-0000"></div>
+          <div class="campo"><label for="obs">Observação para a cozinha (opcional)</label><textarea id="obs" name="obs" [(ngModel)]="obs" maxlength="200" placeholder="Ex.: interfone quebrado, ligar ao chegar"></textarea></div>
+          <p class="nota">Use dados fictícios: este é um site de demonstração e nada é cobrado.</p>
+        </fieldset>
+
+        <button class="btn btn-p cheio grande" type="submit" [disabled]="!!faltando || enviando()">
+          {{ enviando() ? 'Enviando…' : 'Fazer pedido · ' + reais(total()) }}
+        </button>
+        @if (faltando && carrinho.quantidade()) { <p class="nota centro">{{ faltando }}</p> }
+      </form>
+
+      <aside class="ck-resumo" aria-label="Resumo do pedido">
+        <h2>Resumo</h2>
+        @for (i of carrinho.itens(); track i.chave) {
+          <div class="linha">
+            <div class="linha-txt"><strong>{{ i.quantidade }}× {{ i.produto }}</strong><small>{{ i.variacao }}{{ i.observacao ? ' · ' + i.observacao : '' }}</small></div>
+            <div class="qtd">
+              <button type="button" (click)="carrinho.mudar(i.chave, -1)" [attr.aria-label]="'Tirar um ' + i.produto">−</button>
+              <button type="button" (click)="carrinho.mudar(i.chave, 1)" [attr.aria-label]="'Mais um ' + i.produto">+</button>
+            </div>
+            <span class="linha-preco">{{ reais(i.preco * i.quantidade) }}</span>
+          </div>
+        } @empty { <p class="vazio">Seu carrinho está vazio. <button class="link" (click)="voltarMenu()">Ver cardápio</button></p> }
+        <div class="sub"><span>Subtotal</span><span>{{ reais(carrinho.subtotal()) }}</span></div>
+        <div class="sub"><span>Entrega</span><span>{{ tipo() === 'Retirada' ? 'Grátis' : (bairro() ? reais(taxa()) : 'escolha o bairro') }}</span></div>
+        <div class="sub tot"><span>Total</span><strong>{{ reais(total()) }}</strong></div>
+      </aside>
+    </div>
+  </main>
+}
+
+@if (aberto(); as p) {
+  <div class="veu" (click)="fechar()"></div>
+  <div class="folha" role="dialog" aria-modal="true" [attr.aria-label]="p.nome">
+    <button class="fechar" (click)="fechar()" aria-label="Fechar">×</button>
+    <h2>{{ p.nome }}</h2>
+    <p class="folha-desc">{{ p.descricao }}</p>
+    @if (p.variacoes.length > 1) {
+      <fieldset class="tamanhos">
+        <legend>Tamanho</legend>
+        @for (v of p.variacoes; track v.id) {
+          <button type="button" class="tam" [class.on]="variacao()?.id === v.id" (click)="variacao.set(v)">
+            <span>{{ v.nome }}{{ v.nome === 'Broto' ? ' · 4 fatias' : v.nome === 'Grande' ? ' · 8 fatias' : '' }}</span><strong>{{ reais(v.preco) }}</strong>
+          </button>
+        }
+      </fieldset>
+    }
+    <div class="campo"><label for="obsi">Alguma observação?</label><input id="obsi" [(ngModel)]="obsItem" maxlength="120" placeholder="Ex.: sem cebola, bem assada"></div>
+    <div class="folha-acoes">
+      <div class="qtd grande">
+        <button (click)="qtd.set(qtd() > 1 ? qtd() - 1 : 1)" aria-label="Menos">−</button>
+        <span>{{ qtd() }}</span>
+        <button (click)="qtd.set(qtd() < 20 ? qtd() + 1 : 20)" aria-label="Mais">+</button>
+      </div>
+      <button class="btn btn-p cheio" (click)="adicionar()">Adicionar · {{ reais((variacao()?.preco ?? 0) * qtd()) }}</button>
+    </div>
+  </div>
+}

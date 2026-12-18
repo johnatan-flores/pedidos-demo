@@ -1,0 +1,50 @@
+:root {
+  --bg: #fbf5ec;
+  --card: #ffffff;
+  --card-2: #f4ebdd;
+  --ink: #2a1a12;
+  --muted: #6e5b4d;
+  --accent: #c8442a;
+  --accent-ink: #ffffff;
+  --herb: #4f6b3a;
+  --line: #e7dac6;
+  --ok: #2f7d4f;
+  --warn: #b7791f;
+  --bad: #b3261e;
+  --radius: 18px;
+  --display: 'Fraunces', Georgia, serif;
+  --body: 'Figtree', system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+body { min-height: 100vh; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.1; margin: 0; letter-spacing: -0.01em; }
+
+.demo-faixa { background: var(--ink); color: #fbf5ec; font-size: 13px; font-weight: 600; text-align: center; padding: 7px 14px; }
+.demo-faixa a { color: #ffb08f; font-weight: 800; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid var(--line); background: var(--card);
+  color: var(--ink); border-radius: 999px; padding: 11px 20px; font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap;
+  transition: background .15s, border-color .15s, transform .15s; }
+.btn:hover { border-color: var(--muted); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-p { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn-p:hover { background: #b23a22; border-color: #b23a22; }
+.btn-sm { padding: 7px 14px; font-size: 14px; }
+.btn-zap { background: #1f8f4e; border-color: #1f8f4e; color: #fff; }
+:focus-visible { outline: 2.5px solid var(--herb); outline-offset: 2px; }
+
+.campo { display: grid; gap: 6px; }
+.campo label { font-size: 14px; font-weight: 700; color: var(--muted); }
+.campo input, .campo select, .campo textarea { background: var(--card); border: 1.5px solid #cdbca4; border-radius: 12px; padding: 11px 13px; width: 100%; }
+.campo textarea { resize: vertical; min-height: 64px; }
+.campo input:focus, .campo select:focus, .campo textarea:focus { border-color: var(--herb); outline: none; }
+
+.erro { background: #fde8e4; border: 1px solid #f1b3a6; color: #8a1f12; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin: 0; }
+.vazio { color: var(--muted); font-size: 15px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

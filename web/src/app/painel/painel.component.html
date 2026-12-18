@@ -1,0 +1,132 @@
+<header class="barra">
+  <div class="barra-in">
+    <a class="marca" routerLink="/">Alecrim <em>&amp;</em> Brasa</a>
+    <nav class="abas" aria-label="Seções do painel">
+      <button [class.on]="aba() === 'pedidos'" (click)="trocarAba('pedidos')">Pedidos</button>
+      <button [class.on]="aba() === 'cardapio'" (click)="trocarAba('cardapio')">Cardápio</button>
+      <button [class.on]="aba() === 'resumo'" (click)="trocarAba('resumo')">Resumo</button>
+    </nav>
+    <div class="barra-acoes">
+      <button class="btn btn-sm btn-p" (click)="simular()">Simular pedido</button>
+      <a class="btn btn-sm" routerLink="/" target="_blank">Ver site ↗</a>
+      <button class="btn btn-sm" (click)="auth.sair()">Sair</button>
+    </div>
+  </div>
+</header>
+
+<main class="painel">
+  @if (erro()) { <p class="erro" role="alert">{{ erro() }} <button class="x" (click)="erro.set(null)" aria-label="Fechar">×</button></p> }
+  @if (aviso()) { <p class="toast" role="status">{{ aviso() }}</p> }
+
+  @if (resumo(); as r) {
+    <section class="kpis" aria-label="Hoje">
+      <div class="kpi"><span>Pedidos hoje</span><strong>{{ r.pedidos }}</strong></div>
+      <div class="kpi"><span>Em andamento</span><strong>{{ r.emAndamento }}</strong></div>
+      <div class="kpi destaque"><span>Faturamento</span><strong>{{ reais(r.faturamento) }}</strong></div>
+      <div class="kpi"><span>Ticket médio</span><strong>{{ reais(r.ticketMedio) }}</strong></div>
+    </section>
+  }
+
+  @if (aba() === 'pedidos') {
+    <div class="quadro">
+      @for (c of porColuna(); track c.id) {
+        <section class="col col-{{ c.id }}" [attr.aria-label]="c.titulo">
+          <h2>{{ c.titulo }} <span class="cont">{{ c.total }}</span></h2>
+          @for (p of c.pedidos; track p.id) {
+            <article class="ped st-{{ p.status }}" [class.novo]="novos().has(p.id)" [class.atraso]="atrasado(p)">
+              <header class="ped-cab">
+                <strong>#{{ p.numero }}</strong>
+                <span class="ped-hora">{{ hora(p.criadoEm) }} · {{ idade(p) }} min</span>
+                @if (atrasado(p)) { <span class="selo ruim">Atrasado</span> }
+                @if (p.status === 'Cancelado') { <span class="selo">Cancelado</span> }
+              </header>
+              <p class="ped-cli">{{ p.cliente }} · <span class="tipo">{{ p.tipo === 'Entrega' ? 'Entrega · ' + p.bairro : 'Retirada' }}</span></p>
+              <ul class="ped-itens">
+                @for (i of p.itens; track $index) {
+                  <li><b>{{ i.quantidade }}×</b> {{ i.produto }} <small>({{ i.variacao }})</small>@if (i.observacao) { <em>{{ i.observacao }}</em> }</li>
+                }
+              </ul>
+              @if (p.observacao) { <p class="ped-obs">{{ p.observacao }}</p> }
+              <p class="ped-tot"><strong>{{ reais(p.total) }}</strong> · {{ rotuloPagamento(p.pagamento) }}{{ p.trocoPara ? ' (troco p/ ' + reais(p.trocoPara) + ')' : '' }}</p>
+              @if (proximo(p); as nx) {
+                <div class="ped-acoes">
+                  <button class="btn btn-sm btn-p" [disabled]="ocupado() === p.id" (click)="mover(p, nx.status)">{{ nx.rotulo }}</button>
+                  <a class="btn btn-sm" [href]="whatsCliente(p)" target="_blank" rel="noopener" aria-label="Falar com o cliente no WhatsApp">WhatsApp</a>
+                  @if (cancelando() === p.id) {
+                    <span class="confirma">Cancelar mesmo?
+                      <button class="link ruim" (click)="mover(p, 'Cancelado')">Sim</button>
+                      <button class="link" (click)="cancelando.set(null)">Não</button></span>
+                  } @else {
+                    <button class="link" (click)="cancelando.set(p.id)">Cancelar</button>
+                  }
+                </div>
+              }
+            </article>
+          } @empty { <p class="vazio">{{ c.vazio }}</p> }
+          @if (c.id === 'fim' && c.total > 6) {
+            <button class="link mais" (click)="verConcluidos.set(!verConcluidos())">{{ verConcluidos() ? 'Mostrar menos' : 'Ver todos os ' + c.total }}</button>
+          }
+        </section>
+      }
+    </div>
+    <p class="dica">Pedidos feitos pelo site andam sozinhos a cada minuto, até alguém mexer neles aqui. A lista se atualiza a cada 8 segundos.</p>
+  }
+
+  @if (aba() === 'cardapio') {
+    <section class="cardapio">
+      <h1>Cardápio e preços</h1>
+      <p class="sub">Marque o que acabou: some do pedido na hora. Mudou o preço? Ele vale para os próximos pedidos.</p>
+      @for (c of produtos(); track c.id) {
+        <div class="cat">
+          <h2>{{ c.nome }}</h2>
+          @for (p of c.produtos; track p.id) {
+            <div class="prod" [class.off]="!p.disponivel">
+              <strong>{{ p.nome }}</strong>
+              <div class="precos">
+                @for (v of p.variacoes; track v.id) {
+                  <label>{{ v.nome }} <span>R$</span><input type="number" min="1" step="1" [(ngModel)]="v.preco" [attr.aria-label]="'Preço ' + p.nome + ' ' + v.nome"></label>
+                }
+              </div>
+              <button class="chave" role="switch" [attr.aria-checked]="p.disponivel" [class.on]="p.disponivel" (click)="salvarProduto(p, !p.disponivel)"
+                [attr.aria-label]="p.nome + (p.disponivel ? ' disponível' : ' esgotado')"><span></span></button>
+              <span class="estado">{{ p.disponivel ? 'Disponível' : 'Esgotado' }}</span>
+              <button class="btn btn-sm" (click)="salvarProduto(p)">Salvar preço</button>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (aba() === 'resumo') {
+    @if (resumo(); as r) {
+      <section class="resumo">
+        <div class="caixa">
+          <h2>Faturamento dos últimos 7 dias</h2>
+          <div class="barras">
+            @for (d of r.semana; track d.data; let ultimo = $last) {
+              <div class="bar" [class.hoje]="ultimo">
+                <span class="bar-v">{{ reais(d.faturamento) }}</span>
+                <div class="bar-c" [style.height.%]="(d.faturamento / maxSemana()) * 100"></div>
+                <span class="bar-d">{{ ultimo ? 'hoje' : semanaCurta(d.data) }}</span>
+                <small>{{ d.pedidos }} ped.</small>
+              </div>
+            }
+          </div>
+        </div>
+        <div class="caixa">
+          <h2>Mais vendidos hoje</h2>
+          <ol class="top">
+            @for (m of r.maisVendidos; track m.produto) { <li><span>{{ m.produto }}</span><strong>{{ m.quantidade }}</strong></li> }
+            @empty { <p class="vazio">Ainda sem vendas hoje.</p> }
+          </ol>
+        </div>
+      </section>
+    }
+  }
+
+  <footer class="rodape-painel">
+    <span>Demonstração: pedidos e clientes fictícios, renovados todo dia.</span>
+    <button class="btn btn-sm" (click)="reiniciar()">Reiniciar demonstração</button>
+  </footer>
+</main>
